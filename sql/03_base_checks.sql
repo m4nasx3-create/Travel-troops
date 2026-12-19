@@ -35,3 +35,23 @@ WHERE booking_date IS NOT NULL
   AND departure_date IS NOT NULL
   AND booking_date > departure_date
 ORDER BY days_after_departure DESC;
+
+/* counts the null values in each column */
+SELECT
+  COUNT(*) - COUNT(lead_id)          AS null_lead_id,
+  COUNT(*) - COUNT(lead_date)        AS null_lead_date,
+  COUNT(*) - COUNT(departure_date)   AS null_departure_date,
+  COUNT(*) - COUNT(booking_date)     AS null_booking_date,
+  COUNT(*) - COUNT(gross_margin_inr) AS null_gross_margin
+FROM leads;
+
+/* counts duplicate lead_ids */
+SELECT lead_id, COUNT(*) AS copies
+FROM leads
+GROUP BY lead_id
+HAVING COUNT(*) > 1;
+
+SELECT MIN(lead_date), MAX(lead_date),
+        min(booking_date), max(booking_date),
+       MIN(departure_date), MAX(departure_date)
+FROM leads;
