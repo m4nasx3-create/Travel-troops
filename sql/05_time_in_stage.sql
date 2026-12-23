@@ -39,3 +39,11 @@ FROM leads
 WHERE final_status = 'Booked'
 GROUP BY package_type;
 
+/* #5. F12: Median days to close, Boomerang vs not Boomerang (booked leads only)
+   Expected: TRUE 1,136 booked, median 61 | FALSE 1,848 booked, median 11 */
+SELECT went_boomerang,
+       COUNT(*) AS booked_leads,
+       PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY days_to_close) AS median_days_to_close
+FROM leads
+WHERE final_status = 'Booked'
+GROUP BY went_boomerang;
