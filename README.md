@@ -198,4 +198,4 @@ The prototype files are in the [prototype folder](docs/portfolio/prototype/).
 ### Closing Thought
 This project helped me practise the full work of a business analyst: asking the right questions, finding answers in the data, designing a better process and testing it. It also reminded me that a good solution does not replace people. It gives them more time for the customers who need them.
 
-*I used AI tools to help write the documents and build the prototype. I reviewed and approved the final work.*
+
