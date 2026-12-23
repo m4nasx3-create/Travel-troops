@@ -21,7 +21,7 @@ WHERE s1.stage = 'SQL'
         AND s2.stage = 'MQL'
   );
 
-/*to check if there are any leads with booking date after departure date*/
+/*to check if there are any leads with booking date on or after departure date*/
 SELECT
     lead_id,
     destination,
@@ -33,7 +33,7 @@ SELECT
 FROM leads
 WHERE booking_date IS NOT NULL
   AND departure_date IS NOT NULL
-  AND booking_date > departure_date
+  AND booking_date >= departure_date
 ORDER BY days_after_departure DESC;
 
 /* counts the null values in each column */
@@ -52,6 +52,6 @@ GROUP BY lead_id
 HAVING COUNT(*) > 1;
 
 SELECT MIN(lead_date), MAX(lead_date),
-        min(booking_date), max(booking_date),
+       min(booking_date), max(booking_date),
        MIN(departure_date), MAX(departure_date)
 FROM leads;
