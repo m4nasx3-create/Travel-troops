@@ -1,6 +1,8 @@
 # Introduction
 ✈️ Why do people ask for a holiday quote and then never book? This project follows the leads of an online travel company, **Travel Troops**, from the first call to the final booking. It looks at 🔍 where customers drop off, 🧩 why it happens, and 🤖 how a better process, with an AI first call, could help.
 
+*The company and its data are simulated.*
+
 🔍 SQL queries? Check them out here: [sql folder](sql/)
 
 📄 Short on time? Read the [Recommendation and Portfolio Pack](docs/portfolio/09_Recommendation_and_Portfolio_Pack.pdf)
