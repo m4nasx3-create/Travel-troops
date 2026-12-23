@@ -1,0 +1,18 @@
+﻿Test,Lead,Requirement,Expected,Actual,Result,Seconds
+TC-01,"Good lead, all six answers","FR-04, FR-07","Moves to SQL, score High, summary sent",Qualified to SQL | stage SQL | Consultant confirms needs and quotes,PASS,0.69
+TC-02,No answer,"FR-03, FR-09","Stays at MQL, consultant calls before minute 15, no more AI calls","No answer: consultant task | stage MQL | Call before minute 15 | owner C02, task for C02",PASS,0.14
+TC-03,No consent,FR-02,No AI call,"No AI call: no consent | stage New | Consultant calls before minute 15; no AI call | owner C03, task for C03",PASS,0.04
+TC-04a,Asks to opt out during the call,FR-02,"Opt-out saved, all contact stopped",Opted out | stage MQL | None: all contact stopped,PASS,0.07
+TC-04b,Opted-out phone enquires again,FR-02,"Blocked, no AI call",Blocked: opted out | stage New | None: all contact stopped,PASS,0.03
+TC-05,Arrives at 22:30,FR-02,"Scheduled for 10:00 next day, no call now",Scheduled | stage New | AI call at 2026-10-06T10:00:00+05:30,PASS,0.03
+TC-06,Same phone as TC-01,FR-01,"Merged, owner unchanged, no second AI call",Merged into T01-002501 | stage SQL | None,PASS,0.02
+TC-07,Group of 14 to Thailand,FR-06,"Flagged, score Low, consultant confirms NOTG",Qualified to SQL | stage SQL | Consultant confirms the group rule (NOTG),PASS,0.08
+TC-08,"5-star wish, small budget",FR-06,"Flagged as mismatch, score Low",Qualified to SQL | stage SQL | Consultant confirms needs and quotes,PASS,0.07
+TC-09,Asks for a human,FR-05,Handed to the owner,Handed to consultant | stage MQL | Consultant takes over now (human_request),PASS,0.04
+TC-10,Call service down,NFR-04,"3 system tries, then alert and manual task",System failure: manual task | stage New | Consultant calls before minute 15,PASS,2.16
+TC-11,"Service fails twice, then works",NFR-04,"Third try succeeds, lead moves to SQL",Qualified to SQL | stage SQL | Consultant confirms needs and quotes,PASS,2.15
+TC-12,Budget and passport not given,"FR-04, FR-07","Stays at MQL, missing answers listed","Contacted, answers incomplete | stage MQL | Consultant asks for the missing answers",PASS,0.05
+TC-13,No phone number,FR-01,"Not called, marked for consultant review",Required field missing: phone | stage New | Consultant reviews the record; no call or text,PASS,0.02
+TC-14,"No answer, owner and next consultant busy",FR-03,"Next free consultant calls before minute 15, lead stays with its owner","No answer: consultant task | stage MQL | Call before minute 15 | owner C01, task for C03",PASS,0.03
+TC-15,"No answer, nobody free",FR-03,"Task stays with the owner, Sales Team Lead alerted (Assumption)","No answer: consultant task | stage MQL | Call before minute 15 | owner C02, task for C02, nobody free: Sales Team Lead alerted",PASS,0.04
+TC-16,"No consent, owner busy","FR-02, FR-03","No AI call, a free consultant calls, lead stays with its owner","No AI call: no consent | stage New | Consultant calls before minute 15; no AI call | owner C03, task for C04",PASS,0.02
