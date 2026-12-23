@@ -1,0 +1,779 @@
+{
+ "id": "ttFirstCall00001",
+ "name": "Travel Troops: AI first call (mock)",
+ "nodes": [
+  {
+   "id": "tt-00",
+   "name": "New enquiry",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    300
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "tt-new-lead",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "webhookId": "tt-new-lead"
+  },
+  {
+   "id": "tt-01",
+   "name": "Settings",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    200,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Change base_url if n8n runs on another port. Rules marked \"Proposed\" are not agreed targets.\nreturn [{ json: { lead: $json.body, settings: {\n  base_url: 'http://127.0.0.1:5679',\n  open_hour: 10, close_hour: 21,          // calling hours, FR-02\n  short_haul: ['Thailand','Vietnam','Bali'], max_group: 12,\n  // Typical 5-star cost per person per night (INR): median in the simulated data\n  five_star_cost: {'Bali': 18085, 'Thailand': 12550, 'Vietnam': 10932},\n  min_fit: 0.95                            // 5-star wish below this budget fit = mismatch\n} } }];"
+   }
+  },
+  {
+   "id": "tt-02",
+   "name": "Check fields and duplicates",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    400,
+    300
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst db=$getWorkflowStaticData('global'); db.leads??={}; db.optOut??={}; db.next??=0;\nconst {lead,settings}=$json;\nconst l={...lead,settings,stage:'New',log:[],flags:[],score:null,owner:null,next_action:null,ai_called:false};\nconst missing=['lead_id','name','phone','received_at'].filter(f=>!lead[f]); if(typeof lead.consent!=='boolean') missing.push('consent');\nl.route='ok';\nif(missing.length){ l.route='stop'; l.outcome='Required field missing: '+missing.join(', '); l.next_action='Consultant reviews the record; no call or text'; step(l,0,'n8n',l.outcome,'FR-01'); }\nelse if(db.optOut[lead.phone]){ l.opted_out=true; step(l,0,'n8n','Phone is on the opt-out list','FR-02'); }\nelse if(db.leads[lead.phone]){ const o=db.leads[lead.phone]; l.route='stop'; l.outcome='Merged into '+o.lead_id; l.owner=o.owner; l.stage=o.stage;\n  step(l,0,'n8n','Duplicate phone: merged into '+o.lead_id+', owner stays '+o.owner,'FR-01'); }\nelse step(l,0,'n8n','Required fields present, no duplicate','FR-01');\nreturn [{json:l}];"
+   }
+  },
+  {
+   "id": "tt-03",
+   "name": "New, valid lead?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    600,
+    300
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.route === 'ok' }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "tt-04",
+   "name": "Assign one owner",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    800,
+    200
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst db=$getWorkflowStaticData('global'); const l=$json;\nl.owner='C'+String(db.next%12+1).padStart(2,'0'); db.next++;\nstep(l,0,'n8n','Owner set: '+l.owner,'FR-03'); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tt-05",
+   "name": "Consent and no opt-out?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1000,
+    200
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.consent === true && !$json.opted_out }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "tt-06",
+   "name": "Block all AI contact",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1240,
+    20
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n// Backup rule (FR-03): owner first, then the next free consultant in turn. The lead always stays with its owner.\n// Mock free/busy status: mock.busy = how many consultants in a row are busy, starting with the owner. No CRM is connected.\nconst giveTask=(l,min)=>{ const team=12, busy=l.mock?.busy||0, own=Number(l.owner.slice(1))-1, id=n=>'C'+String(n%team+1).padStart(2,'0');\n  l.nobody_free=busy>=team; l.call_task_for=l.nobody_free?l.owner:id(own+busy);\n  if(l.nobody_free) step(l,min,'n8n','No consultant is free: task stays with '+l.owner+', alert to Sales Team Lead','FR-03');\n  else if(busy) step(l,min,'n8n',l.owner+' is busy: backup call task for '+l.call_task_for+' before minute 15, lead stays with '+l.owner,'FR-03');\n  else step(l,min,'n8n','Task for '+l.owner+': call before minute 15','FR-03'); };\n\nconst l=$json; l.outcome=l.opted_out?'Blocked: opted out':'No AI call: no consent';\nl.next_action=l.opted_out?'None: all contact stopped':'Consultant calls before minute 15; no AI call';\nstep(l,0,'n8n',l.outcome,'FR-02'); if(!l.opted_out) giveTask(l,0); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tt-07",
+   "name": "Check calling hours",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1240,
+    200
+   ],
+   "parameters": {
+    "jsCode": "const l=$json, s=l.settings, h=Number(l.received_at.slice(11,13)); l.in_hours=h>=s.open_hour&&h<s.close_hour;\nif(!l.in_hours){ const d=new Date(l.received_at.slice(0,10)+'T00:00:00Z'); if(h>=s.close_hour) d.setUTCDate(d.getUTCDate()+1);\n  l.clock_starts=d.toISOString().slice(0,10)+'T'+s.open_hour+':00:00+05:30'; } else l.clock_starts=l.received_at;\nreturn [{json:l}];"
+   }
+  },
+  {
+   "id": "tt-08",
+   "name": "10:00 to 21:00?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1440,
+    200
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.in_hours }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "tt-09",
+   "name": "Schedule for next 10:00",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1660,
+    20
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst l=$json; l.outcome='Scheduled'; l.next_action='AI call at '+l.clock_starts;\nstep(l,0,'n8n','Outside calling hours: call and 15-minute clock start at '+l.clock_starts,'FR-02'); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tt-10",
+   "name": "AI first call (MOCK)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1660,
+    220
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $json.settings.base_url }}/webhook/tt-mock-call",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ lead_id: $json.lead_id, mock: $json.mock }) }}",
+    "options": {
+     "timeout": 5000
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 1000,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "tt-11",
+   "name": "Record call result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1900,
+    200
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst l=$('Check calling hours').first().json, r=$json; l.ai_called=true; l.call_result=r.result; l.answers=r.answers||{};\nconst six=['destination','dates','travellers','budget_inr','hotel_stars','passport_status'];\nl.missing_answers=six.filter(k=>l.answers[k]===undefined||l.answers[k]===null||l.answers[k]==='');\nstep(l,2,'AI','AI call placed (mock), system tries used: '+r.system_tries,'FR-03');\nif(r.result!=='no_answer') step(l,2,'AI','Says it is an AI, asks the six questions','FR-04');\nstep(l,r.result==='no_answer'?3:8,'AI','Call result: '+r.result+(r.result==='no_answer'?' (clock keeps running)':' (two-way contact, clock stopped)'),'FR-08');\nreturn [{json:l}];"
+   }
+  },
+  {
+   "id": "tt-12",
+   "name": "What happened on the call?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    2120,
+    180
+   ],
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "r0",
+          "leftValue": "={{ $json.call_result }}",
+          "rightValue": "completed",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "Completed"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "r1",
+          "leftValue": "={{ $json.call_result }}",
+          "rightValue": "no_answer",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "No answer"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "r2",
+          "leftValue": "={{ $json.call_result }}",
+          "rightValue": "opt_out",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "Opt-out"
+      }
+     ]
+    },
+    "options": {
+     "fallbackOutput": "extra",
+     "renameFallbackOutput": "Hand to a person"
+    }
+   }
+  },
+  {
+   "id": "tt-13",
+   "name": "Flag and score lead",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2380,
+    -20
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst l=$json,a=l.answers,s=l.settings;\nif(a.travellers>s.max_group&&s.short_haul.includes(a.destination)) l.flags.push('Group over 12 on short-haul: consultant confirms NOTG');\nif(a.hotel_stars===5&&a.nights&&a.budget_inr){ const fit=a.budget_inr/(s.five_star_cost[a.destination]*a.travellers*a.nights); l.budget_fit=Math.round(fit*100)/100;\n  if(fit<s.min_fit) l.flags.push('5-star wish does not fit the budget (fit '+l.budget_fit+')'); }\n// Assumption (US-06): any flag = Low; no flag and all six answers = High; no flag but answers missing = Medium\nl.score=l.flags.length?'Low':l.missing_answers.length?'Medium':'High';\nl.score_reason=l.flags.length?l.flags.join('; '):l.missing_answers.length?'No flags, missing: '+l.missing_answers.join(', '):'No flags, all six answers given';\nstep(l,9,'n8n','Score: '+l.score+' ('+l.score_reason+')','FR-06'); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tt-14",
+   "name": "Move stage and send summary",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2620,
+    -20
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst l=$json,a=l.answers,full=!l.missing_answers.length; l.stage=full?'SQL':'MQL';\nl.outcome=full?'Qualified to SQL':'Contacted, answers incomplete';\nl.summary=full?`${l.lead_id}: ${a.destination}, ${a.dates}, ${a.travellers} travellers, INR ${a.budget_inr}, ${a.hotel_stars}-star, passport ${a.passport_status}. Score ${l.score}: ${l.score_reason}.`:`${l.lead_id}: still missing ${l.missing_answers.join(', ')}.`;\nl.next_action=l.flags.some(f=>f.startsWith('Group'))?'Consultant confirms the group rule (NOTG)':full?'Consultant confirms needs and quotes':'Consultant asks for the missing answers';\nstep(l,10,'n8n','CRM updated to '+l.stage+', summary sent to '+l.owner,'FR-07'); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tt-15",
+   "name": "Consultant calls before minute 15",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2380,
+    160
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n// Backup rule (FR-03): owner first, then the next free consultant in turn. The lead always stays with its owner.\n// Mock free/busy status: mock.busy = how many consultants in a row are busy, starting with the owner. No CRM is connected.\nconst giveTask=(l,min)=>{ const team=12, busy=l.mock?.busy||0, own=Number(l.owner.slice(1))-1, id=n=>'C'+String(n%team+1).padStart(2,'0');\n  l.nobody_free=busy>=team; l.call_task_for=l.nobody_free?l.owner:id(own+busy);\n  if(l.nobody_free) step(l,min,'n8n','No consultant is free: task stays with '+l.owner+', alert to Sales Team Lead','FR-03');\n  else if(busy) step(l,min,'n8n',l.owner+' is busy: backup call task for '+l.call_task_for+' before minute 15, lead stays with '+l.owner,'FR-03');\n  else step(l,min,'n8n','Task for '+l.owner+': call before minute 15','FR-03'); };\n\nconst l=$json; l.stage='MQL'; l.outcome='No answer: consultant task'; l.next_action='Call before minute 15';\ngiveTask(l,10);\nl.follow_up={max_attempts:5,normal_days:7,ai_calls_left:0,channels:['text','consultant call']};\nstep(l,15,'n8n','If still no contact: up to 5 spaced attempts in 7 days, no more AI calls','FR-09'); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tt-16",
+   "name": "Record opt-out",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2380,
+    340
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst db=$getWorkflowStaticData('global'),l=$json; db.optOut[l.phone]=true; l.stage='MQL'; l.outcome='Opted out'; l.next_action='None: all contact stopped';\nstep(l,8,'n8n','Opt-out saved: all contact stopped','FR-02'); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tt-17",
+   "name": "Hand to a person",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2380,
+    520
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst l=$json; l.stage='MQL'; l.outcome='Handed to consultant'; l.next_action='Consultant takes over now ('+l.call_result+')';\nstep(l,8,'n8n','Handed to '+l.owner+', reason: '+l.call_result,'FR-05'); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tt-18",
+   "name": "Alert and manual task",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1900,
+    520
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst l=$('Check calling hours').first().json; const m=JSON.stringify($json).match(/system_tries[^0-9]{1,6}([0-9]+)/); const tries=m?m[1]:'unknown'; l.stage='New'; l.outcome='System failure: manual task'; l.next_action='Consultant calls before minute 15';\nstep(l,3,'n8n','AI call service failed, system tries counted: '+tries,'NFR-04'); step(l,4,'n8n','Failure alert to CRM/IT, manual call task for '+l.owner,'NFR-04'); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tt-19",
+   "name": "Save lead and step log",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2900,
+    300
+   ],
+   "parameters": {
+    "jsCode": "const db=$getWorkflowStaticData('global'),{settings,route,mock,...l}=$json;\nif(l.phone&&!db.leads[l.phone]&&!l.opted_out&&route!=='stop') db.leads[l.phone]={lead_id:l.lead_id,owner:l.owner,stage:l.stage};\nl.log=l.log.map((x,i)=>({n:i+1,lead_id:l.lead_id,...x})); l.mock_only=true; return [{json:l}];"
+   }
+  },
+  {
+   "id": "tt-20",
+   "name": "Return result",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    3120,
+    300
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify($json) }}",
+    "options": {}
+   }
+  },
+  {
+   "id": "tt-n21",
+   "name": "Note 21",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    -120
+   ],
+   "parameters": {
+    "content": "## 1. Intake and consent\nFR-01, FR-02, FR-03",
+    "width": 1220,
+    "height": 760,
+    "color": 7
+   }
+  },
+  {
+   "id": "tt-n22",
+   "name": "Note 22",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1200,
+    -120
+   ],
+   "parameters": {
+    "content": "## 2. One AI call (MOCK, no real call)\nFR-02, FR-03, FR-04, NFR-04",
+    "width": 880,
+    "height": 820,
+    "color": 5
+   }
+  },
+  {
+   "id": "tt-n23",
+   "name": "Note 23",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2100,
+    -160
+   ],
+   "parameters": {
+    "content": "## 3. Decide and hand over\nFR-05, FR-06, FR-07, FR-09",
+    "width": 720,
+    "height": 860,
+    "color": 4
+   }
+  },
+  {
+   "id": "tt-n24",
+   "name": "Note 24",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2840,
+    -160
+   ],
+   "parameters": {
+    "content": "## 4. Log and reply\nFR-08, NFR-06",
+    "width": 460,
+    "height": 860,
+    "color": 6
+   }
+  }
+ ],
+ "connections": {
+  "New enquiry": {
+   "main": [
+    [
+     {
+      "node": "Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Settings": {
+   "main": [
+    [
+     {
+      "node": "Check fields and duplicates",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Check fields and duplicates": {
+   "main": [
+    [
+     {
+      "node": "New, valid lead?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "New, valid lead?": {
+   "main": [
+    [
+     {
+      "node": "Assign one owner",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Save lead and step log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Assign one owner": {
+   "main": [
+    [
+     {
+      "node": "Consent and no opt-out?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Consent and no opt-out?": {
+   "main": [
+    [
+     {
+      "node": "Check calling hours",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Block all AI contact",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Check calling hours": {
+   "main": [
+    [
+     {
+      "node": "10:00 to 21:00?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "10:00 to 21:00?": {
+   "main": [
+    [
+     {
+      "node": "AI first call (MOCK)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Schedule for next 10:00",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AI first call (MOCK)": {
+   "main": [
+    [
+     {
+      "node": "Record call result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Alert and manual task",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Record call result": {
+   "main": [
+    [
+     {
+      "node": "What happened on the call?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "What happened on the call?": {
+   "main": [
+    [
+     {
+      "node": "Flag and score lead",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Consultant calls before minute 15",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Record opt-out",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Hand to a person",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Flag and score lead": {
+   "main": [
+    [
+     {
+      "node": "Move stage and send summary",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Block all AI contact": {
+   "main": [
+    [
+     {
+      "node": "Save lead and step log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Schedule for next 10:00": {
+   "main": [
+    [
+     {
+      "node": "Save lead and step log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Move stage and send summary": {
+   "main": [
+    [
+     {
+      "node": "Save lead and step log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Consultant calls before minute 15": {
+   "main": [
+    [
+     {
+      "node": "Save lead and step log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Record opt-out": {
+   "main": [
+    [
+     {
+      "node": "Save lead and step log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Hand to a person": {
+   "main": [
+    [
+     {
+      "node": "Save lead and step log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Alert and manual task": {
+   "main": [
+    [
+     {
+      "node": "Save lead and step log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Save lead and step log": {
+   "main": [
+    [
+     {
+      "node": "Return result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Asia/Kolkata"
+ },
+ "pinData": {}
+}

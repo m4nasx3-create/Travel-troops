@@ -1,0 +1,83 @@
+{
+ "id": "ttMockCall000001",
+ "name": "Travel Troops: mock call service",
+ "nodes": [
+  {
+   "id": "tt-00",
+   "name": "Mock call request",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "tt-mock-call",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "webhookId": "tt-mock-call"
+  },
+  {
+   "id": "tt-01",
+   "name": "Pretend to call the customer",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// No phone provider is connected. The result comes from the test lead itself.\nconst db=$getWorkflowStaticData('global'); db.tries??={}; const {lead_id,mock}=$json.body;\ndb.tries[lead_id]=(db.tries[lead_id]||0)+1; const tries=db.tries[lead_id];\nconst fail=tries<=(mock.fail_first||0);\nreturn [{json:{status:fail?503:200,body:fail?{error:'mock service down',system_tries:tries}:{result:mock.result,answers:mock.answers||{},system_tries:tries}}}];"
+   }
+  },
+  {
+   "id": "tt-02",
+   "name": "Send mock result",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    440,
+    0
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify($json.body) }}",
+    "options": {
+     "responseCode": "={{ $json.status }}"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Mock call request": {
+   "main": [
+    [
+     {
+      "node": "Pretend to call the customer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Pretend to call the customer": {
+   "main": [
+    [
+     {
+      "node": "Send mock result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Asia/Kolkata"
+ },
+ "pinData": {}
+}
