@@ -1,0 +1,518 @@
+[
+ {
+  "id": "TC-01",
+  "name": "Good lead, all six answers",
+  "requirement": "FR-04, FR-07",
+  "expected_text": "Moves to SQL, score High, summary sent",
+  "lead": {
+   "name": "Test Customer 01",
+   "lead_id": "T01-{run}",
+   "phone": "TEST-01-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "completed",
+    "answers": {
+     "destination": "Bali",
+     "dates": "2026-12-10 to 2026-12-16",
+     "nights": 6,
+     "travellers": 2,
+     "budget_inr": 240000,
+     "hotel_stars": 4,
+     "passport_status": "Valid"
+    }
+   }
+  },
+  "expect": {
+   "stage": "SQL",
+   "score": "High",
+   "ai_called": true,
+   "log_contains": [
+    "Says it is an AI",
+    "summary sent"
+   ]
+  }
+ },
+ {
+  "id": "TC-02",
+  "name": "No answer",
+  "requirement": "FR-03, FR-09",
+  "expected_text": "Stays at MQL, consultant calls before minute 15, no more AI calls",
+  "lead": {
+   "name": "Test Customer 02",
+   "lead_id": "T02-{run}",
+   "phone": "TEST-02-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "no_answer"
+   }
+  },
+  "expect": {
+   "stage": "MQL",
+   "next_action": "Call before minute 15",
+   "follow_up.max_attempts": 5,
+   "follow_up.ai_calls_left": 0
+  }
+ },
+ {
+  "id": "TC-03",
+  "name": "No consent",
+  "requirement": "FR-02",
+  "expected_text": "No AI call",
+  "lead": {
+   "name": "Test Customer 03",
+   "lead_id": "T03-{run}",
+   "phone": "TEST-03-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": false,
+   "mock": {
+    "result": "completed",
+    "answers": {
+     "destination": "Bali",
+     "dates": "2026-12-10 to 2026-12-16",
+     "nights": 6,
+     "travellers": 2,
+     "budget_inr": 240000,
+     "hotel_stars": 4,
+     "passport_status": "Valid"
+    }
+   }
+  },
+  "expect": {
+   "ai_called": false,
+   "outcome": "No AI call: no consent",
+   "next_action": "Consultant calls before minute 15; no AI call",
+   "log_lacks": [
+    "AI call placed"
+   ]
+  }
+ },
+ {
+  "id": "TC-04a",
+  "name": "Asks to opt out during the call",
+  "requirement": "FR-02",
+  "expected_text": "Opt-out saved, all contact stopped",
+  "lead": {
+   "name": "Test Customer 04",
+   "lead_id": "T04-{run}",
+   "phone": "TEST-04-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "opt_out"
+   }
+  },
+  "expect": {
+   "outcome": "Opted out",
+   "next_action": "None: all contact stopped"
+  }
+ },
+ {
+  "id": "TC-04b",
+  "name": "Opted-out phone enquires again",
+  "requirement": "FR-02",
+  "expected_text": "Blocked, no AI call",
+  "lead": {
+   "name": "Test Customer 04b",
+   "lead_id": "T04b-{run}",
+   "phone": "TEST-04-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "completed",
+    "answers": {
+     "destination": "Bali",
+     "dates": "2026-12-10 to 2026-12-16",
+     "nights": 6,
+     "travellers": 2,
+     "budget_inr": 240000,
+     "hotel_stars": 4,
+     "passport_status": "Valid"
+    }
+   }
+  },
+  "expect": {
+   "outcome": "Blocked: opted out",
+   "ai_called": false,
+   "log_lacks": [
+    "AI call placed"
+   ]
+  }
+ },
+ {
+  "id": "TC-05",
+  "name": "Arrives at 22:30",
+  "requirement": "FR-02",
+  "expected_text": "Scheduled for 10:00 next day, no call now",
+  "lead": {
+   "name": "Test Customer 05",
+   "lead_id": "T05-{run}",
+   "phone": "TEST-05-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T22:30:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "completed",
+    "answers": {
+     "destination": "Bali",
+     "dates": "2026-12-10 to 2026-12-16",
+     "nights": 6,
+     "travellers": 2,
+     "budget_inr": 240000,
+     "hotel_stars": 4,
+     "passport_status": "Valid"
+    }
+   }
+  },
+  "expect": {
+   "outcome": "Scheduled",
+   "clock_starts": "2026-10-06T10:00:00+05:30",
+   "ai_called": false
+  }
+ },
+ {
+  "id": "TC-06",
+  "name": "Same phone as TC-01",
+  "requirement": "FR-01",
+  "expected_text": "Merged, owner unchanged, no second AI call",
+  "lead": {
+   "name": "Test Customer 06",
+   "lead_id": "T06-{run}",
+   "phone": "TEST-01-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "completed",
+    "answers": {
+     "destination": "Bali",
+     "dates": "2026-12-10 to 2026-12-16",
+     "nights": 6,
+     "travellers": 2,
+     "budget_inr": 240000,
+     "hotel_stars": 4,
+     "passport_status": "Valid"
+    }
+   }
+  },
+  "expect": {
+   "ai_called": false,
+   "log_contains": [
+    "merged into T01-",
+    "owner stays"
+   ],
+   "log_lacks": [
+    "AI call placed"
+   ]
+  }
+ },
+ {
+  "id": "TC-07",
+  "name": "Group of 14 to Thailand",
+  "requirement": "FR-06",
+  "expected_text": "Flagged, score Low, consultant confirms NOTG",
+  "lead": {
+   "name": "Test Customer 07",
+   "lead_id": "T07-{run}",
+   "phone": "TEST-07-{run}",
+   "destination": "Thailand",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "completed",
+    "answers": {
+     "destination": "Thailand",
+     "dates": "2026-12-10 to 2026-12-16",
+     "nights": 6,
+     "travellers": 14,
+     "budget_inr": 1400000,
+     "hotel_stars": 4,
+     "passport_status": "Valid"
+    }
+   }
+  },
+  "expect": {
+   "score": "Low",
+   "next_action": "Consultant confirms the group rule (NOTG)"
+  }
+ },
+ {
+  "id": "TC-08",
+  "name": "5-star wish, small budget",
+  "requirement": "FR-06",
+  "expected_text": "Flagged as mismatch, score Low",
+  "lead": {
+   "name": "Test Customer 08",
+   "lead_id": "T08-{run}",
+   "phone": "TEST-08-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "completed",
+    "answers": {
+     "destination": "Bali",
+     "dates": "2026-12-10 to 2026-12-16",
+     "nights": 6,
+     "travellers": 2,
+     "budget_inr": 120000,
+     "hotel_stars": 5,
+     "passport_status": "Valid"
+    }
+   }
+  },
+  "expect": {
+   "score": "Low",
+   "budget_fit": 0.55,
+   "stage": "SQL",
+   "log_contains": [
+    "does not fit the budget"
+   ]
+  }
+ },
+ {
+  "id": "TC-09",
+  "name": "Asks for a human",
+  "requirement": "FR-05",
+  "expected_text": "Handed to the owner",
+  "lead": {
+   "name": "Test Customer 09",
+   "lead_id": "T09-{run}",
+   "phone": "TEST-09-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "human_request"
+   }
+  },
+  "expect": {
+   "outcome": "Handed to consultant",
+   "stage": "MQL"
+  }
+ },
+ {
+  "id": "TC-10",
+  "name": "Call service down",
+  "requirement": "NFR-04",
+  "expected_text": "3 system tries, then alert and manual task",
+  "lead": {
+   "name": "Test Customer 10",
+   "lead_id": "T10-{run}",
+   "phone": "TEST-10-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "completed",
+    "fail_first": 99
+   }
+  },
+  "expect": {
+   "outcome": "System failure: manual task",
+   "ai_called": false,
+   "log_contains": [
+    "system tries counted: 3",
+    "Failure alert"
+   ]
+  }
+ },
+ {
+  "id": "TC-11",
+  "name": "Service fails twice, then works",
+  "requirement": "NFR-04",
+  "expected_text": "Third try succeeds, lead moves to SQL",
+  "lead": {
+   "name": "Test Customer 11",
+   "lead_id": "T11-{run}",
+   "phone": "TEST-11-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "completed",
+    "answers": {
+     "destination": "Bali",
+     "dates": "2026-12-10 to 2026-12-16",
+     "nights": 6,
+     "travellers": 2,
+     "budget_inr": 240000,
+     "hotel_stars": 4,
+     "passport_status": "Valid"
+    },
+    "fail_first": 2
+   }
+  },
+  "expect": {
+   "stage": "SQL",
+   "log_contains": [
+    "system tries used: 3"
+   ]
+  }
+ },
+ {
+  "id": "TC-12",
+  "name": "Budget and passport not given",
+  "requirement": "FR-04, FR-07",
+  "expected_text": "Stays at MQL, missing answers listed",
+  "lead": {
+   "name": "Test Customer 12",
+   "lead_id": "T12-{run}",
+   "phone": "TEST-12-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "completed",
+    "answers": {
+     "destination": "Bali",
+     "dates": "2026-12-10 to 2026-12-16",
+     "nights": 6,
+     "travellers": 2,
+     "budget_inr": null,
+     "hotel_stars": 4,
+     "passport_status": null
+    }
+   }
+  },
+  "expect": {
+   "stage": "MQL",
+   "missing_answers": [
+    "budget_inr",
+    "passport_status"
+   ],
+   "score": "Medium"
+  }
+ },
+ {
+  "id": "TC-13",
+  "name": "No phone number",
+  "requirement": "FR-01",
+  "expected_text": "Not called, marked for consultant review",
+  "lead": {
+   "name": "Test Customer 13",
+   "lead_id": "T13-{run}",
+   "phone": "",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "completed",
+    "answers": {
+     "destination": "Bali",
+     "dates": "2026-12-10 to 2026-12-16",
+     "nights": 6,
+     "travellers": 2,
+     "budget_inr": 240000,
+     "hotel_stars": 4,
+     "passport_status": "Valid"
+    }
+   }
+  },
+  "expect": {
+   "outcome": "Required field missing: phone",
+   "ai_called": false,
+   "next_action": "Consultant reviews the record; no call or text"
+  }
+ },
+ {
+  "id": "TC-14",
+  "name": "No answer, owner and next consultant busy",
+  "requirement": "FR-03",
+  "expected_text": "Next free consultant calls before minute 15, lead stays with its owner",
+  "lead": {
+   "name": "Test Customer 14",
+   "lead_id": "T14-{run}",
+   "phone": "TEST-14-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "no_answer",
+    "busy": 2
+   }
+  },
+  "expect": {
+   "stage": "MQL",
+   "next_action": "Call before minute 15",
+   "nobody_free": false,
+   "task_steps_after_owner": 2,
+   "owner_unchanged": true,
+   "log_contains": [
+    "is busy: backup call task for"
+   ]
+  }
+ },
+ {
+  "id": "TC-15",
+  "name": "No answer, nobody free",
+  "requirement": "FR-03",
+  "expected_text": "Task stays with the owner, Sales Team Lead alerted (Assumption)",
+  "lead": {
+   "name": "Test Customer 15",
+   "lead_id": "T15-{run}",
+   "phone": "TEST-15-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "mock": {
+    "result": "no_answer",
+    "busy": 12
+   }
+  },
+  "expect": {
+   "stage": "MQL",
+   "nobody_free": true,
+   "task_steps_after_owner": 0,
+   "owner_unchanged": true,
+   "log_contains": [
+    "alert to Sales Team Lead"
+   ]
+  }
+ },
+ {
+  "id": "TC-16",
+  "name": "No consent, owner busy",
+  "requirement": "FR-02, FR-03",
+  "expected_text": "No AI call, a free consultant calls, lead stays with its owner",
+  "lead": {
+   "name": "Test Customer 16",
+   "lead_id": "T16-{run}",
+   "phone": "TEST-16-{run}",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": false,
+   "mock": {
+    "result": "completed",
+    "answers": {
+     "destination": "Bali",
+     "dates": "2026-12-10 to 2026-12-16",
+     "nights": 6,
+     "travellers": 2,
+     "budget_inr": 240000,
+     "hotel_stars": 4,
+     "passport_status": "Valid"
+    },
+    "busy": 1
+   }
+  },
+  "expect": {
+   "ai_called": false,
+   "nobody_free": false,
+   "task_steps_after_owner": 1,
+   "owner_unchanged": true,
+   "log_contains": [
+    "is busy: backup call task for"
+   ],
+   "log_lacks": [
+    "AI call placed"
+   ]
+  }
+ }
+]

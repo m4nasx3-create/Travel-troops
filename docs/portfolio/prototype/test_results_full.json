@@ -1,0 +1,1241 @@
+[
+ {
+  "test": "TC-01",
+  "seconds": 0.69,
+  "reply": {
+   "name": "Test Customer 01",
+   "lead_id": "T01-002501",
+   "phone": "TEST-01-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "SQL",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T01-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T01-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C01",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T01-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "AI call placed (mock), system tries used: 1",
+     "req": "FR-03"
+    },
+    {
+     "n": 4,
+     "lead_id": "T01-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "Says it is an AI, asks the six questions",
+     "req": "FR-04"
+    },
+    {
+     "n": 5,
+     "lead_id": "T01-002501",
+     "minute": 8,
+     "actor": "AI",
+     "what": "Call result: completed (two-way contact, clock stopped)",
+     "req": "FR-08"
+    },
+    {
+     "n": 6,
+     "lead_id": "T01-002501",
+     "minute": 9,
+     "actor": "n8n",
+     "what": "Score: High (No flags, all six answers given)",
+     "req": "FR-06"
+    },
+    {
+     "n": 7,
+     "lead_id": "T01-002501",
+     "minute": 10,
+     "actor": "n8n",
+     "what": "CRM updated to SQL, summary sent to C01",
+     "req": "FR-07"
+    }
+   ],
+   "flags": [],
+   "score": "High",
+   "owner": "C01",
+   "next_action": "Consultant confirms needs and quotes",
+   "ai_called": true,
+   "in_hours": true,
+   "clock_starts": "2026-10-05T11:00:00+05:30",
+   "call_result": "completed",
+   "answers": {
+    "destination": "Bali",
+    "dates": "2026-12-10 to 2026-12-16",
+    "nights": 6,
+    "travellers": 2,
+    "budget_inr": 240000,
+    "hotel_stars": 4,
+    "passport_status": "Valid"
+   },
+   "missing_answers": [],
+   "score_reason": "No flags, all six answers given",
+   "outcome": "Qualified to SQL",
+   "summary": "T01-002501: Bali, 2026-12-10 to 2026-12-16, 2 travellers, INR 240000, 4-star, passport Valid. Score High: No flags, all six answers given.",
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-02",
+  "seconds": 0.14,
+  "reply": {
+   "name": "Test Customer 02",
+   "lead_id": "T02-002501",
+   "phone": "TEST-02-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "MQL",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T02-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T02-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C02",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T02-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "AI call placed (mock), system tries used: 1",
+     "req": "FR-03"
+    },
+    {
+     "n": 4,
+     "lead_id": "T02-002501",
+     "minute": 3,
+     "actor": "AI",
+     "what": "Call result: no_answer (clock keeps running)",
+     "req": "FR-08"
+    },
+    {
+     "n": 5,
+     "lead_id": "T02-002501",
+     "minute": 10,
+     "actor": "n8n",
+     "what": "Task for C02: call before minute 15",
+     "req": "FR-03"
+    },
+    {
+     "n": 6,
+     "lead_id": "T02-002501",
+     "minute": 15,
+     "actor": "n8n",
+     "what": "If still no contact: up to 5 spaced attempts in 7 days, no more AI calls",
+     "req": "FR-09"
+    }
+   ],
+   "flags": [],
+   "score": null,
+   "owner": "C02",
+   "next_action": "Call before minute 15",
+   "ai_called": true,
+   "in_hours": true,
+   "clock_starts": "2026-10-05T11:00:00+05:30",
+   "call_result": "no_answer",
+   "answers": {},
+   "missing_answers": [
+    "destination",
+    "dates",
+    "travellers",
+    "budget_inr",
+    "hotel_stars",
+    "passport_status"
+   ],
+   "outcome": "No answer: consultant task",
+   "nobody_free": false,
+   "call_task_for": "C02",
+   "follow_up": {
+    "max_attempts": 5,
+    "normal_days": 7,
+    "ai_calls_left": 0,
+    "channels": [
+     "text",
+     "consultant call"
+    ]
+   },
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-03",
+  "seconds": 0.04,
+  "reply": {
+   "name": "Test Customer 03",
+   "lead_id": "T03-002501",
+   "phone": "TEST-03-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": false,
+   "stage": "New",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T03-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T03-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C03",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T03-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "No AI call: no consent",
+     "req": "FR-02"
+    },
+    {
+     "n": 4,
+     "lead_id": "T03-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Task for C03: call before minute 15",
+     "req": "FR-03"
+    }
+   ],
+   "flags": [],
+   "score": null,
+   "owner": "C03",
+   "next_action": "Consultant calls before minute 15; no AI call",
+   "ai_called": false,
+   "outcome": "No AI call: no consent",
+   "nobody_free": false,
+   "call_task_for": "C03",
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-04a",
+  "seconds": 0.07,
+  "reply": {
+   "name": "Test Customer 04",
+   "lead_id": "T04-002501",
+   "phone": "TEST-04-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "MQL",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T04-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T04-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C04",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T04-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "AI call placed (mock), system tries used: 1",
+     "req": "FR-03"
+    },
+    {
+     "n": 4,
+     "lead_id": "T04-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "Says it is an AI, asks the six questions",
+     "req": "FR-04"
+    },
+    {
+     "n": 5,
+     "lead_id": "T04-002501",
+     "minute": 8,
+     "actor": "AI",
+     "what": "Call result: opt_out (two-way contact, clock stopped)",
+     "req": "FR-08"
+    },
+    {
+     "n": 6,
+     "lead_id": "T04-002501",
+     "minute": 8,
+     "actor": "n8n",
+     "what": "Opt-out saved: all contact stopped",
+     "req": "FR-02"
+    }
+   ],
+   "flags": [],
+   "score": null,
+   "owner": "C04",
+   "next_action": "None: all contact stopped",
+   "ai_called": true,
+   "in_hours": true,
+   "clock_starts": "2026-10-05T11:00:00+05:30",
+   "call_result": "opt_out",
+   "answers": {},
+   "missing_answers": [
+    "destination",
+    "dates",
+    "travellers",
+    "budget_inr",
+    "hotel_stars",
+    "passport_status"
+   ],
+   "outcome": "Opted out",
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-04b",
+  "seconds": 0.03,
+  "reply": {
+   "name": "Test Customer 04b",
+   "lead_id": "T04b-002501",
+   "phone": "TEST-04-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "New",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T04b-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Phone is on the opt-out list",
+     "req": "FR-02"
+    },
+    {
+     "n": 2,
+     "lead_id": "T04b-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C05",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T04b-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Blocked: opted out",
+     "req": "FR-02"
+    }
+   ],
+   "flags": [],
+   "score": null,
+   "owner": "C05",
+   "next_action": "None: all contact stopped",
+   "ai_called": false,
+   "opted_out": true,
+   "outcome": "Blocked: opted out",
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-05",
+  "seconds": 0.03,
+  "reply": {
+   "name": "Test Customer 05",
+   "lead_id": "T05-002501",
+   "phone": "TEST-05-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T22:30:00+05:30",
+   "consent": true,
+   "stage": "New",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T05-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T05-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C06",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T05-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Outside calling hours: call and 15-minute clock start at 2026-10-06T10:00:00+05:30",
+     "req": "FR-02"
+    }
+   ],
+   "flags": [],
+   "score": null,
+   "owner": "C06",
+   "next_action": "AI call at 2026-10-06T10:00:00+05:30",
+   "ai_called": false,
+   "in_hours": false,
+   "clock_starts": "2026-10-06T10:00:00+05:30",
+   "outcome": "Scheduled",
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-06",
+  "seconds": 0.02,
+  "reply": {
+   "name": "Test Customer 06",
+   "lead_id": "T06-002501",
+   "phone": "TEST-01-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "SQL",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T06-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Duplicate phone: merged into T01-002501, owner stays C01",
+     "req": "FR-01"
+    }
+   ],
+   "flags": [],
+   "score": null,
+   "owner": "C01",
+   "next_action": null,
+   "ai_called": false,
+   "outcome": "Merged into T01-002501",
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-07",
+  "seconds": 0.08,
+  "reply": {
+   "name": "Test Customer 07",
+   "lead_id": "T07-002501",
+   "phone": "TEST-07-002501",
+   "destination": "Thailand",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "SQL",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T07-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T07-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C07",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T07-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "AI call placed (mock), system tries used: 1",
+     "req": "FR-03"
+    },
+    {
+     "n": 4,
+     "lead_id": "T07-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "Says it is an AI, asks the six questions",
+     "req": "FR-04"
+    },
+    {
+     "n": 5,
+     "lead_id": "T07-002501",
+     "minute": 8,
+     "actor": "AI",
+     "what": "Call result: completed (two-way contact, clock stopped)",
+     "req": "FR-08"
+    },
+    {
+     "n": 6,
+     "lead_id": "T07-002501",
+     "minute": 9,
+     "actor": "n8n",
+     "what": "Score: Low (Group over 12 on short-haul: consultant confirms NOTG)",
+     "req": "FR-06"
+    },
+    {
+     "n": 7,
+     "lead_id": "T07-002501",
+     "minute": 10,
+     "actor": "n8n",
+     "what": "CRM updated to SQL, summary sent to C07",
+     "req": "FR-07"
+    }
+   ],
+   "flags": [
+    "Group over 12 on short-haul: consultant confirms NOTG"
+   ],
+   "score": "Low",
+   "owner": "C07",
+   "next_action": "Consultant confirms the group rule (NOTG)",
+   "ai_called": true,
+   "in_hours": true,
+   "clock_starts": "2026-10-05T11:00:00+05:30",
+   "call_result": "completed",
+   "answers": {
+    "destination": "Thailand",
+    "dates": "2026-12-10 to 2026-12-16",
+    "nights": 6,
+    "travellers": 14,
+    "budget_inr": 1400000,
+    "hotel_stars": 4,
+    "passport_status": "Valid"
+   },
+   "missing_answers": [],
+   "score_reason": "Group over 12 on short-haul: consultant confirms NOTG",
+   "outcome": "Qualified to SQL",
+   "summary": "T07-002501: Thailand, 2026-12-10 to 2026-12-16, 14 travellers, INR 1400000, 4-star, passport Valid. Score Low: Group over 12 on short-haul: consultant confirms NOTG.",
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-08",
+  "seconds": 0.07,
+  "reply": {
+   "name": "Test Customer 08",
+   "lead_id": "T08-002501",
+   "phone": "TEST-08-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "SQL",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T08-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T08-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C08",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T08-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "AI call placed (mock), system tries used: 1",
+     "req": "FR-03"
+    },
+    {
+     "n": 4,
+     "lead_id": "T08-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "Says it is an AI, asks the six questions",
+     "req": "FR-04"
+    },
+    {
+     "n": 5,
+     "lead_id": "T08-002501",
+     "minute": 8,
+     "actor": "AI",
+     "what": "Call result: completed (two-way contact, clock stopped)",
+     "req": "FR-08"
+    },
+    {
+     "n": 6,
+     "lead_id": "T08-002501",
+     "minute": 9,
+     "actor": "n8n",
+     "what": "Score: Low (5-star wish does not fit the budget (fit 0.55))",
+     "req": "FR-06"
+    },
+    {
+     "n": 7,
+     "lead_id": "T08-002501",
+     "minute": 10,
+     "actor": "n8n",
+     "what": "CRM updated to SQL, summary sent to C08",
+     "req": "FR-07"
+    }
+   ],
+   "flags": [
+    "5-star wish does not fit the budget (fit 0.55)"
+   ],
+   "score": "Low",
+   "owner": "C08",
+   "next_action": "Consultant confirms needs and quotes",
+   "ai_called": true,
+   "in_hours": true,
+   "clock_starts": "2026-10-05T11:00:00+05:30",
+   "call_result": "completed",
+   "answers": {
+    "destination": "Bali",
+    "dates": "2026-12-10 to 2026-12-16",
+    "nights": 6,
+    "travellers": 2,
+    "budget_inr": 120000,
+    "hotel_stars": 5,
+    "passport_status": "Valid"
+   },
+   "missing_answers": [],
+   "budget_fit": 0.55,
+   "score_reason": "5-star wish does not fit the budget (fit 0.55)",
+   "outcome": "Qualified to SQL",
+   "summary": "T08-002501: Bali, 2026-12-10 to 2026-12-16, 2 travellers, INR 120000, 5-star, passport Valid. Score Low: 5-star wish does not fit the budget (fit 0.55).",
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-09",
+  "seconds": 0.04,
+  "reply": {
+   "name": "Test Customer 09",
+   "lead_id": "T09-002501",
+   "phone": "TEST-09-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "MQL",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T09-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T09-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C09",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T09-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "AI call placed (mock), system tries used: 1",
+     "req": "FR-03"
+    },
+    {
+     "n": 4,
+     "lead_id": "T09-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "Says it is an AI, asks the six questions",
+     "req": "FR-04"
+    },
+    {
+     "n": 5,
+     "lead_id": "T09-002501",
+     "minute": 8,
+     "actor": "AI",
+     "what": "Call result: human_request (two-way contact, clock stopped)",
+     "req": "FR-08"
+    },
+    {
+     "n": 6,
+     "lead_id": "T09-002501",
+     "minute": 8,
+     "actor": "n8n",
+     "what": "Handed to C09, reason: human_request",
+     "req": "FR-05"
+    }
+   ],
+   "flags": [],
+   "score": null,
+   "owner": "C09",
+   "next_action": "Consultant takes over now (human_request)",
+   "ai_called": true,
+   "in_hours": true,
+   "clock_starts": "2026-10-05T11:00:00+05:30",
+   "call_result": "human_request",
+   "answers": {},
+   "missing_answers": [
+    "destination",
+    "dates",
+    "travellers",
+    "budget_inr",
+    "hotel_stars",
+    "passport_status"
+   ],
+   "outcome": "Handed to consultant",
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-10",
+  "seconds": 2.16,
+  "reply": {
+   "name": "Test Customer 10",
+   "lead_id": "T10-002501",
+   "phone": "TEST-10-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "New",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T10-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T10-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C10",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T10-002501",
+     "minute": 3,
+     "actor": "n8n",
+     "what": "AI call service failed, system tries counted: 3",
+     "req": "NFR-04"
+    },
+    {
+     "n": 4,
+     "lead_id": "T10-002501",
+     "minute": 4,
+     "actor": "n8n",
+     "what": "Failure alert to CRM/IT, manual call task for C10",
+     "req": "NFR-04"
+    }
+   ],
+   "flags": [],
+   "score": null,
+   "owner": "C10",
+   "next_action": "Consultant calls before minute 15",
+   "ai_called": false,
+   "in_hours": true,
+   "clock_starts": "2026-10-05T11:00:00+05:30",
+   "outcome": "System failure: manual task",
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-11",
+  "seconds": 2.15,
+  "reply": {
+   "name": "Test Customer 11",
+   "lead_id": "T11-002501",
+   "phone": "TEST-11-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "SQL",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T11-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T11-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C11",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T11-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "AI call placed (mock), system tries used: 3",
+     "req": "FR-03"
+    },
+    {
+     "n": 4,
+     "lead_id": "T11-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "Says it is an AI, asks the six questions",
+     "req": "FR-04"
+    },
+    {
+     "n": 5,
+     "lead_id": "T11-002501",
+     "minute": 8,
+     "actor": "AI",
+     "what": "Call result: completed (two-way contact, clock stopped)",
+     "req": "FR-08"
+    },
+    {
+     "n": 6,
+     "lead_id": "T11-002501",
+     "minute": 9,
+     "actor": "n8n",
+     "what": "Score: High (No flags, all six answers given)",
+     "req": "FR-06"
+    },
+    {
+     "n": 7,
+     "lead_id": "T11-002501",
+     "minute": 10,
+     "actor": "n8n",
+     "what": "CRM updated to SQL, summary sent to C11",
+     "req": "FR-07"
+    }
+   ],
+   "flags": [],
+   "score": "High",
+   "owner": "C11",
+   "next_action": "Consultant confirms needs and quotes",
+   "ai_called": true,
+   "in_hours": true,
+   "clock_starts": "2026-10-05T11:00:00+05:30",
+   "call_result": "completed",
+   "answers": {
+    "destination": "Bali",
+    "dates": "2026-12-10 to 2026-12-16",
+    "nights": 6,
+    "travellers": 2,
+    "budget_inr": 240000,
+    "hotel_stars": 4,
+    "passport_status": "Valid"
+   },
+   "missing_answers": [],
+   "score_reason": "No flags, all six answers given",
+   "outcome": "Qualified to SQL",
+   "summary": "T11-002501: Bali, 2026-12-10 to 2026-12-16, 2 travellers, INR 240000, 4-star, passport Valid. Score High: No flags, all six answers given.",
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-12",
+  "seconds": 0.05,
+  "reply": {
+   "name": "Test Customer 12",
+   "lead_id": "T12-002501",
+   "phone": "TEST-12-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "MQL",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T12-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T12-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C12",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T12-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "AI call placed (mock), system tries used: 1",
+     "req": "FR-03"
+    },
+    {
+     "n": 4,
+     "lead_id": "T12-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "Says it is an AI, asks the six questions",
+     "req": "FR-04"
+    },
+    {
+     "n": 5,
+     "lead_id": "T12-002501",
+     "minute": 8,
+     "actor": "AI",
+     "what": "Call result: completed (two-way contact, clock stopped)",
+     "req": "FR-08"
+    },
+    {
+     "n": 6,
+     "lead_id": "T12-002501",
+     "minute": 9,
+     "actor": "n8n",
+     "what": "Score: Medium (No flags, missing: budget_inr, passport_status)",
+     "req": "FR-06"
+    },
+    {
+     "n": 7,
+     "lead_id": "T12-002501",
+     "minute": 10,
+     "actor": "n8n",
+     "what": "CRM updated to MQL, summary sent to C12",
+     "req": "FR-07"
+    }
+   ],
+   "flags": [],
+   "score": "Medium",
+   "owner": "C12",
+   "next_action": "Consultant asks for the missing answers",
+   "ai_called": true,
+   "in_hours": true,
+   "clock_starts": "2026-10-05T11:00:00+05:30",
+   "call_result": "completed",
+   "answers": {
+    "destination": "Bali",
+    "dates": "2026-12-10 to 2026-12-16",
+    "nights": 6,
+    "travellers": 2,
+    "budget_inr": null,
+    "hotel_stars": 4,
+    "passport_status": null
+   },
+   "missing_answers": [
+    "budget_inr",
+    "passport_status"
+   ],
+   "score_reason": "No flags, missing: budget_inr, passport_status",
+   "outcome": "Contacted, answers incomplete",
+   "summary": "T12-002501: still missing budget_inr, passport_status.",
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-13",
+  "seconds": 0.02,
+  "reply": {
+   "name": "Test Customer 13",
+   "lead_id": "T13-002501",
+   "phone": "",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "New",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T13-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required field missing: phone",
+     "req": "FR-01"
+    }
+   ],
+   "flags": [],
+   "score": null,
+   "owner": null,
+   "next_action": "Consultant reviews the record; no call or text",
+   "ai_called": false,
+   "outcome": "Required field missing: phone",
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-14",
+  "seconds": 0.03,
+  "reply": {
+   "name": "Test Customer 14",
+   "lead_id": "T14-002501",
+   "phone": "TEST-14-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "MQL",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T14-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T14-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C01",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T14-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "AI call placed (mock), system tries used: 1",
+     "req": "FR-03"
+    },
+    {
+     "n": 4,
+     "lead_id": "T14-002501",
+     "minute": 3,
+     "actor": "AI",
+     "what": "Call result: no_answer (clock keeps running)",
+     "req": "FR-08"
+    },
+    {
+     "n": 5,
+     "lead_id": "T14-002501",
+     "minute": 10,
+     "actor": "n8n",
+     "what": "C01 is busy: backup call task for C03 before minute 15, lead stays with C01",
+     "req": "FR-03"
+    },
+    {
+     "n": 6,
+     "lead_id": "T14-002501",
+     "minute": 15,
+     "actor": "n8n",
+     "what": "If still no contact: up to 5 spaced attempts in 7 days, no more AI calls",
+     "req": "FR-09"
+    }
+   ],
+   "flags": [],
+   "score": null,
+   "owner": "C01",
+   "next_action": "Call before minute 15",
+   "ai_called": true,
+   "in_hours": true,
+   "clock_starts": "2026-10-05T11:00:00+05:30",
+   "call_result": "no_answer",
+   "answers": {},
+   "missing_answers": [
+    "destination",
+    "dates",
+    "travellers",
+    "budget_inr",
+    "hotel_stars",
+    "passport_status"
+   ],
+   "outcome": "No answer: consultant task",
+   "nobody_free": false,
+   "call_task_for": "C03",
+   "follow_up": {
+    "max_attempts": 5,
+    "normal_days": 7,
+    "ai_calls_left": 0,
+    "channels": [
+     "text",
+     "consultant call"
+    ]
+   },
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-15",
+  "seconds": 0.04,
+  "reply": {
+   "name": "Test Customer 15",
+   "lead_id": "T15-002501",
+   "phone": "TEST-15-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": true,
+   "stage": "MQL",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T15-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T15-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C02",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T15-002501",
+     "minute": 2,
+     "actor": "AI",
+     "what": "AI call placed (mock), system tries used: 1",
+     "req": "FR-03"
+    },
+    {
+     "n": 4,
+     "lead_id": "T15-002501",
+     "minute": 3,
+     "actor": "AI",
+     "what": "Call result: no_answer (clock keeps running)",
+     "req": "FR-08"
+    },
+    {
+     "n": 5,
+     "lead_id": "T15-002501",
+     "minute": 10,
+     "actor": "n8n",
+     "what": "No consultant is free: task stays with C02, alert to Sales Team Lead",
+     "req": "FR-03"
+    },
+    {
+     "n": 6,
+     "lead_id": "T15-002501",
+     "minute": 15,
+     "actor": "n8n",
+     "what": "If still no contact: up to 5 spaced attempts in 7 days, no more AI calls",
+     "req": "FR-09"
+    }
+   ],
+   "flags": [],
+   "score": null,
+   "owner": "C02",
+   "next_action": "Call before minute 15",
+   "ai_called": true,
+   "in_hours": true,
+   "clock_starts": "2026-10-05T11:00:00+05:30",
+   "call_result": "no_answer",
+   "answers": {},
+   "missing_answers": [
+    "destination",
+    "dates",
+    "travellers",
+    "budget_inr",
+    "hotel_stars",
+    "passport_status"
+   ],
+   "outcome": "No answer: consultant task",
+   "nobody_free": true,
+   "call_task_for": "C02",
+   "follow_up": {
+    "max_attempts": 5,
+    "normal_days": 7,
+    "ai_calls_left": 0,
+    "channels": [
+     "text",
+     "consultant call"
+    ]
+   },
+   "mock_only": true
+  }
+ },
+ {
+  "test": "TC-16",
+  "seconds": 0.02,
+  "reply": {
+   "name": "Test Customer 16",
+   "lead_id": "T16-002501",
+   "phone": "TEST-16-002501",
+   "destination": "Bali",
+   "received_at": "2026-10-05T11:00:00+05:30",
+   "consent": false,
+   "stage": "New",
+   "log": [
+    {
+     "n": 1,
+     "lead_id": "T16-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Required fields present, no duplicate",
+     "req": "FR-01"
+    },
+    {
+     "n": 2,
+     "lead_id": "T16-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "Owner set: C03",
+     "req": "FR-03"
+    },
+    {
+     "n": 3,
+     "lead_id": "T16-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "No AI call: no consent",
+     "req": "FR-02"
+    },
+    {
+     "n": 4,
+     "lead_id": "T16-002501",
+     "minute": 0,
+     "actor": "n8n",
+     "what": "C03 is busy: backup call task for C04 before minute 15, lead stays with C03",
+     "req": "FR-03"
+    }
+   ],
+   "flags": [],
+   "score": null,
+   "owner": "C03",
+   "next_action": "Consultant calls before minute 15; no AI call",
+   "ai_called": false,
+   "outcome": "No AI call: no consent",
+   "nobody_free": false,
+   "call_task_for": "C04",
+   "mock_only": true
+  }
+ }
+]

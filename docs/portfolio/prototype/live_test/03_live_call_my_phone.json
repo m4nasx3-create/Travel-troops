@@ -1,0 +1,709 @@
+{
+ "id": "ttLiveCall000001",
+ "name": "Travel Troops: LIVE test, my phone only",
+ "nodes": [
+  {
+   "id": "tl-00",
+   "name": "Start live test",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    300
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "tl-01",
+   "name": "My test settings",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    200,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// 1. Put YOUR OWN number here. 2. Save. 3. Click Execute workflow. Your phone will really ring.\nconst MY_PHONE = 'PUT-YOUR-NUMBER-HERE';        // format: +919876543210\nconst TEST_ANY_TIME = false;                    // true = allow a self-test outside 10:00 to 21:00\nconst now=new Date(Date.now()+5.5*3600*1000).toISOString();   // India time\nreturn [{json:{ lead_id:'LIVE-'+now.slice(5,19).replace(/[-:T]/g,''), name:'My own phone', phone:MY_PHONE, consent:true,\n  received_at:now.slice(0,19)+'+05:30', owner:'C01', mock:{busy:0},   // busy: consultants in a row who are busy, owner first (still simulated)\n  settings:{ api:'https://api.bolna.ai', agent_id:'58071cd6-80a0-477c-a510-7aedaf99c2b4', any_time:TEST_ANY_TIME, open_hour:10, close_hour:21, max_polls:45,\n    short_haul:['Thailand','Vietnam','Bali'], max_group:12, min_fit:0.95, five_star_cost:{'Bali': 18085, 'Thailand': 12550, 'Vietnam': 10932} } }}];"
+   }
+  },
+  {
+   "id": "tl-02",
+   "name": "Safety checks",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    400,
+    300
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst l={...$json,stage:'New',log:[],flags:[],score:null,next_action:null,ai_called:false}, s=l.settings, h=Number(l.received_at.slice(11,13));\nconst why=!/^\\+91[6-9]\\d{9}$/.test(l.phone)?'Put your own number in My test settings, like +919876543210'\n  :l.consent!==true?'No consent':(h<s.open_hour||h>=s.close_hour)&&!s.any_time?'Outside 10:00 to 21:00: no call made. For a self-test, set TEST_ANY_TIME to true':null;\nl.ok=!why; if(why){ l.outcome='Not called'; l.next_action=why; step(l,0,'n8n',why,'FR-02'); } else step(l,0,'n8n','Number, consent and time checked; owner '+l.owner,'FR-02');\nreturn [{json:l}];"
+   }
+  },
+  {
+   "id": "tl-03",
+   "name": "Safe to call?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    600,
+    300
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "tl-04",
+   "name": "Call my phone (REAL CALL)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    820,
+    200
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $json.settings.api }}/call",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBearerAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ agent_id: $json.settings.agent_id, recipient_phone_number: $json.phone }) }}",
+    "options": {
+     "timeout": 30000
+    }
+   },
+   "credentials": {
+    "httpBearerAuth": {
+     "id": "jeKQMO1ymy3LVEDY",
+     "name": "Bolna API"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "tl-05",
+   "name": "Wait 15 seconds",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1040,
+    200
+   ],
+   "parameters": {
+    "amount": 15,
+    "unit": "seconds"
+   },
+   "webhookId": "tt-live-wait"
+  },
+  {
+   "id": "tl-06",
+   "name": "Get call result",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1240,
+    200
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $('Safety checks').first().json.settings.api }}/executions/{{ $('Call my phone (REAL CALL)').first().json.execution_id }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBearerAuth",
+    "options": {
+     "timeout": 20000
+    }
+   },
+   "credentials": {
+    "httpBearerAuth": {
+     "id": "jeKQMO1ymy3LVEDY",
+     "name": "Bolna API"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 2000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "tl-07",
+   "name": "Check call status",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1440,
+    200
+   ],
+   "parameters": {
+    "jsCode": "const done=['completed','no-answer','busy','failed','canceled','stopped','error','balance-low'], r=$json, max=$('Safety checks').first().json.settings.max_polls;\nreturn [{json:{...r, checks:$runIndex+1, finished:done.includes(r.status)||$runIndex+1>=max}}];"
+   }
+  },
+  {
+   "id": "tl-08",
+   "name": "Finished?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1640,
+    200
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.finished }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "tl-09",
+   "name": "Read call result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1860,
+    200
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst l=$('Safety checks').first().json, r=$json, key=t=>t.toLowerCase().replace(/[^a-z]/g,'');\n// Field names from Bolna are matched loosely: call-result = Call Result = call_result, Budget = budget_inr\nconst alias={budget:'budgetinr',traveller:'travellers',travelers:'travellers',date:'dates',traveldates:'dates',hotelstar:'hotelstars',passport:'passportstatus'}, d={};\nfor(const group of Object.values(r.extracted_data||{})) for(const [k,v] of Object.entries(group||{})) d[alias[key(k)]||key(k)]=v;\nconst val=k=>{ const e=d[key(k)]; let v=e&&typeof e==='object'?(e.objective??e.subjective):e; v=v===undefined||v===null?'':String(v).trim();\n  return /^(|null|none|n\\/?a|unknown|skipped|not (given|mentioned|provided|specified|stated|discussed|available).*)$/i.test(v)||/\\b(no|not|never)\\b.*\\b(mention|provid|given|discuss|specif|stated|refer)/i.test(v)?null:v; };\nconst num=k=>{ const v=val(k), m=v&&v.replace(/,/g,'').match(/\\d+(\\.\\d+)?/); return m&&Number(m[0])>0?Number(m[0]):null; };   // Bolna sends 0 when a number was not given\nconst dest=val('destination'); const known=Object.keys(l.settings.five_star_cost).find(x=>dest&&dest.toLowerCase().includes(x.toLowerCase()));\nl.answers={destination:known||dest,dates:val('dates'),nights:num('nights'),travellers:num('travellers'),budget_inr:num('budget_inr'),hotel_stars:num('hotel_stars'),passport_status:val('passport_status')};\nl.missing_answers=['destination','dates','travellers','budget_inr','hotel_stars','passport_status'].filter(k=>l.answers[k]===null);\nconst spoke=/^user:/m.test(r.transcript||''), talked=r.conversation_duration>0&&spoke&&!r.answered_by_voice_mail, end=key(val('call_result')||'');\nif(talked&&!end) l.warning='call_result was not returned by Bolna: read the transcript for an opt-out or a request for a person';\nl.bolna={execution_id:$('Call my phone (REAL CALL)').first().json.execution_id,status:r.status||'unknown',reason:r.termination_reason||null,seconds:r.conversation_duration||0,cost_cents:r.total_cost??null};\nl.ai_called=true;\nl.call_result=['failed','error','balance-low','canceled','stopped'].includes(r.status)?'call_failed':!['completed','no-answer','busy'].includes(r.status)?'result_not_received'\n  :!talked?'no_answer':end==='optout'?'opt_out':end==='humanrequest'?'human_request':'completed';\nstep(l,2,'AI','REAL call placed by Bolna','FR-03');\nstep(l,l.call_result==='no_answer'?3:8,'AI','Call result: '+l.call_result+(l.call_result==='no_answer'?' (clock keeps running)':talked?' (two-way contact, clock stopped)':''),'FR-08');\nreturn [{json:l}];"
+   }
+  },
+  {
+   "id": "tl-10",
+   "name": "What happened on the call?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    2080,
+    180
+   ],
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "r0",
+          "leftValue": "={{ $json.call_result }}",
+          "rightValue": "completed",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "Completed"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "r1",
+          "leftValue": "={{ $json.call_result }}",
+          "rightValue": "no_answer",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "No answer"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "r2",
+          "leftValue": "={{ $json.call_result }}",
+          "rightValue": "opt_out",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "Opt-out"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "r3",
+          "leftValue": "={{ $json.call_result }}",
+          "rightValue": "human_request",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "Hand to a person"
+      }
+     ]
+    },
+    "options": {
+     "fallbackOutput": "extra",
+     "renameFallbackOutput": "Call failed"
+    }
+   }
+  },
+  {
+   "id": "tl-11",
+   "name": "Flag and score lead",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2320,
+    -20
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst l=$json,a=l.answers,s=l.settings;\nif(a.travellers>s.max_group&&s.short_haul.includes(a.destination)) l.flags.push('Group over 12 on short-haul: consultant confirms NOTG');\nif(a.hotel_stars===5&&a.nights&&a.travellers&&a.budget_inr&&s.five_star_cost[a.destination]){ const fit=a.budget_inr/(s.five_star_cost[a.destination]*a.travellers*a.nights); l.budget_fit=Math.round(fit*100)/100;\n  if(fit<s.min_fit) l.flags.push('5-star wish does not fit the budget (fit '+l.budget_fit+')'); }\n// Assumption (US-06): any flag = Low; no flag and all six answers = High; no flag but answers missing = Medium\nl.score=l.flags.length?'Low':l.missing_answers.length?'Medium':'High';\nl.score_reason=l.flags.length?l.flags.join('; '):l.missing_answers.length?'No flags, missing: '+l.missing_answers.join(', '):'No flags, all six answers given';\nstep(l,9,'n8n','Score: '+l.score+' ('+l.score_reason+')','FR-06'); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tl-12",
+   "name": "Move stage and write summary",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2540,
+    -20
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst l=$json,a=l.answers,full=!l.missing_answers.length; l.stage=full?'SQL':'MQL';\nl.outcome=full?'Qualified to SQL':'Contacted, answers incomplete';\nl.summary=full?`${l.lead_id}: ${a.destination}, ${a.dates}, ${a.travellers} travellers, INR ${a.budget_inr}, ${a.hotel_stars}-star, passport ${a.passport_status}. Score ${l.score}: ${l.score_reason}.`:`${l.lead_id}: still missing ${l.missing_answers.join(', ')}.`;\nl.next_action=l.flags.some(f=>f.startsWith('Group'))?'Consultant confirms the group rule (NOTG)':full?'Consultant confirms needs and quotes':'Consultant asks for the missing answers';\nstep(l,10,'n8n','Stage set to '+l.stage+', summary written for '+l.owner+' (no CRM connected)','FR-07'); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tl-13",
+   "name": "Consultant calls before minute 15",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2320,
+    160
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n// Backup rule (FR-03): owner first, then the next free consultant in turn. The lead always stays with its owner.\n// Mock free/busy status: mock.busy = how many consultants in a row are busy, starting with the owner. No CRM is connected.\nconst giveTask=(l,min)=>{ const team=12, busy=l.mock?.busy||0, own=Number(l.owner.slice(1))-1, id=n=>'C'+String(n%team+1).padStart(2,'0');\n  l.nobody_free=busy>=team; l.call_task_for=l.nobody_free?l.owner:id(own+busy);\n  if(l.nobody_free) step(l,min,'n8n','No consultant is free: task stays with '+l.owner+', alert to Sales Team Lead','FR-03');\n  else if(busy) step(l,min,'n8n',l.owner+' is busy: backup call task for '+l.call_task_for+' before minute 15, lead stays with '+l.owner,'FR-03');\n  else step(l,min,'n8n','Task for '+l.owner+': call before minute 15','FR-03'); };\n\nconst l=$json; l.stage='MQL'; l.outcome='No answer: consultant task'; l.next_action='Call before minute 15';\ngiveTask(l,10);\nl.follow_up={max_attempts:5,normal_days:7,ai_calls_left:0,channels:['text','consultant call']};\nstep(l,15,'n8n','If still no contact: up to 5 spaced attempts in 7 days, no more AI calls','FR-09'); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tl-14",
+   "name": "Record opt-out",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2320,
+    340
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst l=$json; l.stage='MQL'; l.outcome='Opted out'; l.next_action='None: all contact stopped';\nstep(l,8,'n8n','Opt-out recorded in this result only; no live opt-out list is connected','FR-02'); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tl-15",
+   "name": "Hand to a person",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2320,
+    520
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst l=$json; l.stage='MQL'; l.outcome='Handed to consultant'; l.next_action='Consultant takes over now ('+l.call_result+')';\nstep(l,8,'n8n','Handed to '+l.owner+', reason: '+l.call_result,'FR-05'); return [{json:l}];"
+   }
+  },
+  {
+   "id": "tl-16",
+   "name": "Call problem: manual task",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2320,
+    720
+   ],
+   "parameters": {
+    "jsCode": "const step=(l,min,actor,what,req)=>l.log.push({minute:min,actor,what,req});\n\nconst l=$('Safety checks').first().json, r=$json, got=r.call_result!==undefined, x=got?r:l;\nx.outcome=r.call_result==='result_not_received'?'Call placed, result not received':'Call failed: manual task';\nx.next_action=r.call_result==='result_not_received'?'Check Call history in Bolna before calling again':'Consultant calls before minute 15';\nx.problem=got?(r.bolna.status+(r.bolna.reason?', '+r.bolna.reason:'')):String(r.error?.message||r.message||JSON.stringify(r.error||r)).slice(0,300);\nstep(x,4,'n8n','Alert and manual call task for '+x.owner+': '+x.problem,'NFR-04'); return [{json:x}];"
+   }
+  },
+  {
+   "id": "tl-17",
+   "name": "Final result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2800,
+    300
+   ],
+   "parameters": {
+    "jsCode": "const {settings,mock,ok,phone,...l}=$json; l.phone='ends '+String(phone).slice(-2); l.log=l.log.map((x,i)=>({n:i+1,...x}));\nreturn [{json:{outcome:l.outcome,stage:l.stage,score:l.score,next_action:l.next_action,summary:l.summary,answers:l.answers,...l}}];"
+   }
+  },
+  {
+   "id": "tl-n18",
+   "name": "Note 18",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    120
+   ],
+   "parameters": {
+    "content": "## 1. Your number and safety checks\nStarts only when you click Execute. No webhook.",
+    "width": 800,
+    "height": 360,
+    "color": 7
+   }
+  },
+  {
+   "id": "tl-n19",
+   "name": "Note 19",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    780,
+    40
+   ],
+   "parameters": {
+    "content": "## 2. One REAL call through Bolna\nUses credit. Never retried automatically.",
+    "width": 1020,
+    "height": 440,
+    "color": 3
+   }
+  },
+  {
+   "id": "tl-n20",
+   "name": "Note 20",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1820,
+    -160
+   ],
+   "parameters": {
+    "content": "## 3. Decide and hand over\nSame rules as the mock workflow",
+    "width": 920,
+    "height": 1080,
+    "color": 4
+   }
+  }
+ ],
+ "connections": {
+  "Start live test": {
+   "main": [
+    [
+     {
+      "node": "My test settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "My test settings": {
+   "main": [
+    [
+     {
+      "node": "Safety checks",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Safety checks": {
+   "main": [
+    [
+     {
+      "node": "Safe to call?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Safe to call?": {
+   "main": [
+    [
+     {
+      "node": "Call my phone (REAL CALL)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Final result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Call my phone (REAL CALL)": {
+   "main": [
+    [
+     {
+      "node": "Wait 15 seconds",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Call problem: manual task",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wait 15 seconds": {
+   "main": [
+    [
+     {
+      "node": "Get call result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Get call result": {
+   "main": [
+    [
+     {
+      "node": "Check call status",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Check call status": {
+   "main": [
+    [
+     {
+      "node": "Finished?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Finished?": {
+   "main": [
+    [
+     {
+      "node": "Read call result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Wait 15 seconds",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read call result": {
+   "main": [
+    [
+     {
+      "node": "What happened on the call?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "What happened on the call?": {
+   "main": [
+    [
+     {
+      "node": "Flag and score lead",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Consultant calls before minute 15",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Record opt-out",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Hand to a person",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Call problem: manual task",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Flag and score lead": {
+   "main": [
+    [
+     {
+      "node": "Move stage and write summary",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Move stage and write summary": {
+   "main": [
+    [
+     {
+      "node": "Final result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Consultant calls before minute 15": {
+   "main": [
+    [
+     {
+      "node": "Final result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Record opt-out": {
+   "main": [
+    [
+     {
+      "node": "Final result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Hand to a person": {
+   "main": [
+    [
+     {
+      "node": "Final result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Call problem: manual task": {
+   "main": [
+    [
+     {
+      "node": "Final result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Asia/Kolkata"
+ },
+ "pinData": {}
+}
